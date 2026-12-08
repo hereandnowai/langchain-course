@@ -1,0 +1,33 @@
+# Real runs, 6 Dec 2026, model: orcarouter/Qwen4-35B-A3B-abliterated:mix-31g (reasoning off, num_ctx 8192)
+
+$ uv run 1_model.py
+INVOKE: Parrots talk because they are highly social, intelligent birds that evolved to mimic sounds as a way to bond with flock members, and in captivity they redirect this natural vocal-learning behavior toward their human companions.
+STREAM: The| sky| is| blue| during| the| day| due| to| the| scattering| of| sunlight| by| the| atmosphere|.|||
+BATCH: Parrots have colorful feathers primarily due to evolutionary pressures favoring mate attraction and species recognition, combined with specialized feather structures and pigments—such as psittacofulvins, unique compounds found only in parrots—that produce their vivid reds, oranges, yellows, and greens.
+BATCH: Airplanes fly by using engines to generate thrust that moves them forward through the air, while the shape of their wings (airfoils) creates a pressure difference that produces lift—the upward force that counteracts gravity—allowing the aircraft to stay aloft, with the four fundamental forces of flight being lift, weight, thrust, and drag working in balance.
+BATCH: Quantum computing is a type of computation that harnesses the principles of quantum mechanics—such as superposition and entanglement—to use qubits (which can exist in multiple states simultaneously) rather than classical bits, enabling certain complex problems to be solved exponentially faster than with traditional computers.
+
+$ uv run 2_messages.py
+TYPE:  AIMessage
+TEXT:  J'adore créer des applications.
+USAGE: {'input_tokens': 70, 'output_tokens': 8, 'total_tokens': 78}
+DICTS: J'adore créer des applications.
+
+$ uv run 3_basic_agent.py
+================================ Human Message =================================
+
+What's the weather in San Francisco?
+================================== Ai Message ==================================
+Tool Calls:
+  get_weather (cf9062b6-ebb7-4532-87cc-6e5e3eb3a4f4)
+ Call ID: cf9062b6-ebb7-4532-87cc-6e5e3eb3a4f4
+  Args:
+    city: San Francisco
+================================= Tool Message =================================
+Name: get_weather
+
+It's always sunny in San Francisco!
+================================== Ai Message ==================================
+
+The weather in San Francisco is **sunny**! ☀️
+FINAL: [{'type': 'text', 'text': 'The weather in San Francisco is **sunny**! ☀️'}]
