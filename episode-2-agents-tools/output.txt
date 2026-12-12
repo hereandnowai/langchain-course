@@ -1,0 +1,109 @@
+# Real runs, 11 Dec 2026, model: ollama:qwen3.5:4b on this Mac (Ollama 0.40.21), reasoning=False in programs 4 to 8
+# Every program was run 5 times; the first run of each is shown. Times and the other runs: NOTES.md
+
+$ uv run python -c "import agent; print(type(agent.agent).__name__)"
+CompiledStateGraph
+
+$ uv run 4_agent_loop.py
+QUESTION: What's the weather in Lisbon?
+MODEL ASKS FOR TOOL: get_weather {'city': 'Lisbon'}
+TOOL ANSWER: It's always sunny in Lisbon!
+FINAL ANSWER: The weather in Lisbon is always sunny!
+
+$ uv run 5_tools.py
+QUESTION: What currency do they use in Lisbon?
+  TOOL city_facts -> Lisbon: best season spring and autumn, currency euro, language Portuguese.
+  FINAL ANSWER: They use the **Euro** in Lisbon.
+  TOOL CALLED: yes
+QUESTION: What is the best time to visit Tokyo?
+  TOOL city_facts -> Tokyo: best season spring and autumn, currency Japanese yen, language Japanese.
+  FINAL ANSWER: The best time to visit Tokyo is during **spring** or **autumn**. 
+
+*   **Spring (March to May):** This is popular for cherry blossom viewing, which typically peaks in late March through early April. The weather is also generally pleasant and mild.
+*   **Autumn (September to November):** Known for its beautiful fall foliage, the temperatures are comfortable during this time, offering a perfect chance to explore the city without extreme heat or cold.
+
+Both seasons provide ideal conditions for sightseeing and outdoor activities.
+  TOOL CALLED: yes
+--- the same tool with the description 'Stuff.' ---
+QUESTION: What currency do they use in Lisbon?
+  FINAL ANSWER: The currency used in Lisbon is the **Euro (€)**.
+  TOOL CALLED: no
+
+$ uv run 6_memory.py
+Emma: My name is Emma. I want to visit Lisbon.
+  ANSWER: Hello Emma! That sounds like a wonderful idea. Lisbon is a magical city with incredible history, stunning architecture, and some of the best food in the world. It's often called the "City of Light" due to its bright colors and sunny weather.
+
+To help you plan your trip, I'd love to know a bit more about what you're looking for:
+
+1.  **Duration:** How many days do you think you'll spend there?
+2.  **Interests:** Are you interested in history (like the Jeronimos Monastery), food (tradela and pastéis de nata), beaches, or maybe just relaxing on terraces?
+3.  **Budget:** Do you have a specific budget range for this trip?
+
+Once I know those details, I can suggest some tailored itineraries, recommended neighborhoods to stay in, and things to do!
+Emma: What is my name, and where do I want to go?
+  ANSWER: Your name is **Emma**, and you want to visit **Lisbon**.
+Liam: What is my name?
+  ANSWER: I don't have access to your personal information, so I can't tell you your name! How about you tell me yours? 😊
+Liam: Where does Emma want to go?
+  ANSWER: Emma isn't a character in our current conversation, and without more context about who she is or what story we're discussing, I don't know where she wants to go! 
+
+Could you provide more details? For example:
+- Are we talking about a specific book, movie, or game?
+- Is this about a real person named Emma?
+- Did you mention something earlier that I might have missed?
+
+Let me know so I can help! 😊
+
+$ uv run 7_streaming.py
+STEP: model -> AIMessage
+STEP: tools -> ToolMessage
+STEP: model -> AIMessage
+ANSWER: The| weather| in| Tokyo| is| currently| sunny|!|
+
+$ uv run 8_structured.py
+TRIP
+  city: Lisbon
+  best_month: spring
+  budget_euro: 900
+  activities: ['Alfama district tour', 'Tram 28 ride', 'Fado music concert', 'Jerónimos Monastery visit', 'Time out of Town market']
+JSON: {"city":"Lisbon","best_month":"spring","budget_euro":900,"activities":["Alfama district tour","Tram 28 ride","Fado music concert","Jerónimos Monastery visit","Time out of Town market"]}
+
+# frontend
+$ npx tsc --noEmit -p tsconfig.app.json
+(no output, exit code 0)
+
+# backend, terminal 1
+$ uv run langgraph dev --no-browser
+- 🚀 API: http://127.0.0.1:2024
+(the banner also prints a Studio UI and a LangSmith line; the course does not use them)
+
+# one message to assistant "agent", with curl (agent.py unchanged: thinking on)
+$ curl -s -X POST http://127.0.0.1:2024/threads -H "Content-Type: application/json" -d "{}"
+thread_id: 01a2617c-8f16-73ec-9586-2f6200ff7e32
+$ curl -s -X POST http://127.0.0.1:2024/threads/<thread_id>/runs/wait -H "Content-Type: application/json" -d '{"assistant_id":"agent","input":{"messages":[{"role":"user","content":"What'"'"'s the weather in Lisbon?"}]}}'
+Answer in 6 s, 4 messages:
+  human: What's the weather in Lisbon?
+  ai:    asks for get_weather {"city": "Lisbon"}
+  tool:  get_weather -> It's always sunny in Lisbon!
+  ai:    # ☀️ Lisbon Weather Update! / It's **always sunny** in Lisbon! The weather is generally warm and pleasant throughout the year, ... (Markdown, heading + bullet list)
+
+# server memory per thread (curl, two new threads A and B)
+  [A] My name is Emma, and I want to plan a three-day trip to Lisbon for 900 euros. -> a 3-day Lisbon itinerary for €900 (13 s)
+  [A] What is my name? -> "**Emma** — that's right! You're the one who wanted to plan a three-day trip to Lisbon for €900." (6 s)
+  [B] What is my name? -> "As **Caramel AI**, I don't have access to your personal information like your name unless you've shared it with me in this conversation." (8 s)
+
+# chat screen in Chrome (Playwright, headless), E2-7 tests
+  start: no "Visitor thread" line
+  What's the weather in Lisbon? -> thread line "Visitor thread: 6f344af5"; NO tool line this time: the model (thinking on) answered without get_weather and made up 24°C (30.9 s, first call)
+  My name is Emma, and I want to plan a three-day trip to Lisbon for 900 euros. -> trip overview (10.2 s)
+  What is my name? -> "Your name is Emma! 🌟" (2.6 s)
+  press "New visitor" -> thread line gone, 0 messages on screen
+  What is my name? -> "I don't have access to your personal information like your name right now." thread line "Visitor thread: 47c04117" (11.7 s)
+  console errors or warnings: none. Screenshot: frontend/screenshot.png
+
+# server, FINAL agent.py (reasoning=False), 11 Dec 2026: one message to assistant "agent", curl
+$ curl -s -X POST http://127.0.0.1:2024/threads/<thread_id>/runs/wait -H "Content-Type: application/json" -d '{"assistant_id":"agent","input":{"messages":[{"role":"user","content":"What is the weather in Lisbon? And give me two tips for a first visit."}]}}'
+  took 5 s
+  tool message: "It's always sunny in Lisbon!"
+  final answer (Markdown, starts): "# Sunny Days Ahead!  The weather in **Lisbon** is currently fantastic. ... ### Two Tips for Your First Visit: * **Embrace the Alfama Vibes:** ..."
+  note: the tips are the model's own words, not from cities.json (the fact check marks them "not checked")

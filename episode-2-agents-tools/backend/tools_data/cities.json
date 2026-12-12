@@ -1,0 +1,5 @@
+[
+  {"name": "Lisbon", "best_season": "spring and autumn", "currency": "euro", "language": "Portuguese"},
+  {"name": "Paris", "best_season": "spring and autumn", "currency": "euro", "language": "French"},
+  {"name": "Tokyo", "best_season": "spring and autumn", "currency": "Japanese yen", "language": "Japanese"}
+]
